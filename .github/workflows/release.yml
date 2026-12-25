@@ -19,9 +19,22 @@ jobs:
         with:
           go-version-file: go.mod
       - run: go test ./...
+      # A short-lived token from a GitHub App installed on the tap repository,
+      # so GoReleaser can push the Homebrew cask there. Skipped until the app is
+      # configured; the release then succeeds without publishing the cask.
+      - name: Token for the Homebrew tap
+        id: tap
+        if: vars.TAP_APP_ID != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.TAP_APP_ID }}
+          private-key: ${{ secrets.TAP_APP_PRIVATE_KEY }}
+          owner: tuunit
+          repositories: homebrew-tap
       - uses: goreleaser/goreleaser-action@v6
         with:
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_TAP_GITHUB_TOKEN: ${{ steps.tap.outputs.token }}

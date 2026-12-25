@@ -67,12 +67,12 @@ func run(args []string, stdin *os.File, stdout *os.File) error {
 		return fmt.Errorf("%w (see squint --help)", err)
 	}
 	if help {
-		fmt.Fprint(stdout, usage)
-		return nil
+		_, err := fmt.Fprint(stdout, usage)
+		return err
 	}
 	if showVersion {
-		fmt.Fprintln(stdout, "squint", version)
-		return nil
+		_, err := fmt.Fprintln(stdout, "squint", version)
+		return err
 	}
 
 	cfg, err := config.Load(configPath)

@@ -23,11 +23,31 @@ squint reads Markdown from files or standard input and writes it to standard out
 
 ## Install
 
+**Install script** (Linux and macOS). Downloads the latest release, verifies its checksum and installs the binary into `/usr/local/bin` if writable, else `~/.local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/tuunit/squint/main/install.sh | sh
+```
+
+Set `SQUINT_VERSION=v0.1.0` to pick a release and `SQUINT_INSTALL_DIR` to pick the directory.
+
+**Homebrew:**
+
+```sh
+brew install tuunit/tap/squint
+```
+
+**Debian and Ubuntu:** download the `.deb` for your architecture from the [releases page](https://github.com/tuunit/squint/releases), then:
+
+```sh
+sudo dpkg -i squint_*_linux_amd64.deb
+```
+
+**From source:**
+
 ```sh
 go install github.com/tuunit/squint@latest
 ```
-
-Release archives are built with [GoReleaser](https://goreleaser.com); see the releases page once a version is tagged.
 
 ## Usage
 
@@ -82,6 +102,18 @@ Using ANSI indexes for every color makes squint follow your terminal's own color
 
 An unknown setting or color name is an error, so a typo does not pass silently.
 
+## Development
+
+`make help` lists every target. The common ones:
+
+```sh
+make check      # format, vet, lint and test: everything CI runs
+make build      # build ./bin/squint
+make snapshot   # build all release artifacts locally, without publishing
+```
+
+Pull requests run the same checks in CI: `go vet`, golangci-lint, shellcheck on the install script, the tests on Linux and macOS, and a full snapshot build that installs the Debian package.
+
 ## Releasing
 
 ```sh
@@ -89,7 +121,11 @@ git tag v0.1.0
 git push origin v0.1.0
 ```
 
-The release workflow runs the tests and then GoReleaser, which builds archives for Linux, macOS and Windows on amd64 and arm64. To try the build locally: `goreleaser release --snapshot --clean`.
+The release workflow runs the tests and then [GoReleaser](https://goreleaser.com), which publishes:
+
+- archives for Linux, macOS and Windows on amd64 and arm64, with checksums
+- Debian packages for amd64 and arm64
+- a Homebrew cask, pushed to `tuunit/homebrew-tap`
 
 ## Related
 

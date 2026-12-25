@@ -36,10 +36,40 @@ archives:
 checksum:
   name_template: checksums.txt
 
-changelog:
-  sort: asc
-  filters:
-    exclude:
-      - "^docs:"
-      - "^test:"
-      - "^chore:"
+nfpms:
+  - package_name: squint
+    formats: [deb]
+    file_name_template: "{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
+    homepage: https://github.com/tuunit/squint
+    maintainer: tuunit <tuunit@users.noreply.github.com>
+    description: Render Markdown in the terminal.
+    section: utils
+    priority: optional
+    bindir: /usr/bin
+    contents:
+      - src: README.md
+        dst: /usr/share/doc/squint/README.md
+      - src: config.example.yaml
+        dst: /usr/share/doc/squint/config.example.yaml
+
+# Publishes a cask to github.com/tuunit/homebrew-tap, so that
+# `brew install tuunit/tap/squint` works. Needs HOMEBREW_TAP_GITHUB_TOKEN: a
+# token that may push to that repository, which the release workflow gets from
+# a GitHub App. Without it the cask is still generated in dist/ but not uploaded.
+homebrew_casks:
+  - name: squint
+    binaries: [squint]
+    homepage: https://github.com/tuunit/squint
+    description: Render Markdown in the terminal.
+    repository:
+      owner: tuunit
+      name: homebrew-tap
+      token: '{{ envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "" }}'
+    skip_upload: '{{ if envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "" }}false{{ else }}true{{ end }}'
+    # The binaries are not signed or notarized; without this macOS refuses to run them.
+    hooks:
+      post:
+        install_steps: |
+          on_macos do
+            run "/usr/bin/xattr", args: ["-dr", "com.apple.quarantine", "{{ .StagedPath }}/squint"]
+          end

@@ -1,0 +1,69 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: go mod tidy leaves no changes
+        run: |
+          go mod tidy
+          git diff --exit-code go.mod go.sum
+      - run: make vet
+      # Keep the version in step with GOLANGCI_LINT_VERSION in the Makefile.
+      - uses: golangci/golangci-lint-action@v8
+        with:
+          version: v2.13.2
+      - name: shellcheck
+        run: shellcheck install.sh
+
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - run: make cover
+
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: check
+      # Builds every archive, the Debian packages and the Homebrew cask, without publishing.
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          version: "~> v2"
+          args: release --snapshot --clean
+      - name: The Debian package installs and runs
+        run: |
+          sudo dpkg -i dist/squint_*_linux_amd64.deb
+          squint --version
+          printf '# Hello\n' | squint
