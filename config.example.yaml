@@ -1,0 +1,27 @@
+# squint configuration. Copy to ~/.config/squint/config.yaml.
+# Every setting is optional; the values below are the defaults.
+
+# auto, dark or light. auto reads COLORFGBG and falls back to dark.
+theme: auto
+
+# Widest the content may get, in columns: text wraps here, tables and rules
+# stop here. 0 uses the full terminal width.
+max_width: 0
+
+# Make link labels clickable in terminals that support hyperlinks (OSC 8).
+hyperlinks: true
+
+table:
+  # Stretch tables to the content width.
+  fill: true
+
+# Palette overrides per theme. A color is "#rrggbb" or an ANSI index (0-255).
+# Token names: text, muted, border, error, warning, success, info,
+# comment, keyword, function, variable, string, number, type, operator,
+# punctuation, md_text, md_heading, md_link, md_link_text, md_code,
+# md_block_quote, md_emphasis, md_strong, md_list_item,
+# diff_added, diff_removed, diff_context.
+colors:
+  dark: {}
+    # md_heading: "#ff9e64"
+  light: {}
