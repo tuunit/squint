@@ -64,8 +64,10 @@ homebrew_casks:
     repository:
       owner: tuunit
       name: homebrew-tap
-      token: '{{ envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "" }}'
-    skip_upload: '{{ if envOrDefault "HOMEBREW_TAP_GITHUB_TOKEN" "" }}false{{ else }}true{{ end }}'
+      # GoReleaser accepts only the exact form `{{ .Env.NAME }}` for tokens. The
+      # release workflow always sets the variable (empty when the app is absent).
+      token: "{{ .Env.HOMEBREW_TAP_GITHUB_TOKEN }}"
+    skip_upload: '{{ if index .Env "HOMEBREW_TAP_GITHUB_TOKEN" }}false{{ else }}true{{ end }}'
     # The binaries are not signed or notarized; without this macOS refuses to run them.
     hooks:
       post:
