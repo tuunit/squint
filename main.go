@@ -30,6 +30,8 @@ Options:
                       by max_width from the config)
       --theme NAME    auto, dark or light (default: from the config, else auto)
       --color WHEN    auto, always or never (default: auto)
+      --background    paint the theme's background color (default: from the
+                      config, else off); --background=false turns it off
       --config FILE   read this config file instead of the default
       --version       print the version
   -h, --help          print this help
@@ -52,6 +54,7 @@ func run(args []string, stdin *os.File, stdout *os.File) error {
 		themeName   string
 		color       string
 		configPath  string
+		background  bool
 		showVersion bool
 		help        bool
 	)
@@ -60,6 +63,7 @@ func run(args []string, stdin *os.File, stdout *os.File) error {
 	flags.StringVar(&themeName, "theme", "", "")
 	flags.StringVar(&color, "color", "auto", "")
 	flags.StringVar(&configPath, "config", "", "")
+	flags.BoolVar(&background, "background", false, "")
 	flags.BoolVar(&showVersion, "version", false, "")
 	flags.BoolVar(&help, "h", false, "")
 	flags.BoolVar(&help, "help", false, "")
@@ -81,6 +85,12 @@ func run(args []string, stdin *os.File, stdout *os.File) error {
 	}
 	if themeName == "" {
 		themeName = cfg.Theme
+	}
+	// The flag wins over the config only when it was given.
+	backgroundSet := false
+	flags.Visit(func(f *flag.Flag) { backgroundSet = backgroundSet || f.Name == "background" })
+	if !backgroundSet {
+		background = cfg.Background
 	}
 	if themeName != "auto" && themeName != "dark" && themeName != "light" {
 		return fmt.Errorf("--theme must be auto, dark or light, not %q", themeName)
@@ -134,35 +144,36 @@ func run(args []string, stdin *os.File, stdout *os.File) error {
 		files = []string{"-"}
 	}
 
+	opts := render.Options{
+		Width:      width,
+		Theme:      th,
+		Color:      useColor,
+		Background: background,
+		Hyperlinks: cfg.Hyperlinks && tty,
+		FillTables: cfg.Table.Fill,
+	}
 	var out bytes.Buffer
 	for i, name := range files {
 		var src []byte
-		baseDir := ""
+		opts.BaseDir = ""
 		if name == "-" {
 			src, err = io.ReadAll(stdin)
 			if cwd, cwdErr := os.Getwd(); cwdErr == nil {
-				baseDir = cwd
+				opts.BaseDir = cwd
 			}
 		} else {
 			src, err = os.ReadFile(name)
 			if abs, absErr := filepath.Abs(name); absErr == nil {
-				baseDir = filepath.Dir(abs)
+				opts.BaseDir = filepath.Dir(abs)
 			}
 		}
 		if err != nil {
 			return err
 		}
 		if i > 0 {
-			out.WriteByte('\n')
+			out.Write(render.Separator(opts))
 		}
-		out.Write(render.Render(src, render.Options{
-			Width:      width,
-			Theme:      th,
-			Color:      useColor,
-			Hyperlinks: cfg.Hyperlinks && tty,
-			FillTables: cfg.Table.Fill,
-			BaseDir:    baseDir,
-		}))
+		out.Write(render.Render(src, opts))
 	}
 	_, err = stdout.Write(out.Bytes())
 	return err

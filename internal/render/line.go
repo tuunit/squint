@@ -138,6 +138,14 @@ func (r *renderer) write(out *bytes.Buffer, l line) {
 	for len(l) > 0 && isSpace(l[len(l)-1].text) && l[len(l)-1].style == (theme.Style{}) {
 		l = l[:len(l)-1]
 	}
+	background := ""
+	if r.opts.Color && r.opts.Background {
+		background = r.theme.Background
+		// The page color runs to the right edge, not just behind the text.
+		if gap := r.opts.Width - l.width(); gap > 0 {
+			l = append(l[:len(l):len(l)], span{text: strings.Repeat(" ", gap)})
+		}
+	}
 	for _, s := range l {
 		if !r.opts.Color {
 			out.WriteString(s.text)
@@ -147,7 +155,14 @@ func (r *renderer) write(out *bytes.Buffer, l line) {
 		if linked {
 			out.WriteString("\x1b]8;;" + s.link + "\x1b\\")
 		}
-		if sgr := s.style.SGR(); sgr != "" {
+		sgr := s.style.SGR()
+		if background != "" {
+			if sgr != "" {
+				sgr += ";"
+			}
+			sgr += background
+		}
+		if sgr != "" {
 			out.WriteString("\x1b[" + sgr + "m" + s.text + "\x1b[0m")
 		} else {
 			out.WriteString(s.text)

@@ -26,6 +26,9 @@ type Options struct {
 	Theme *theme.Theme
 	// Color emits ANSI styling. Without it the layout is the same, in plain text.
 	Color bool
+	// Background paints the theme's background behind every row, out to Width.
+	// Needs Color.
+	Background bool
 	// Hyperlinks makes link labels clickable (OSC 8). Needs Color.
 	Hyperlinks bool
 	// FillTables stretches tables to Width.
@@ -67,6 +70,16 @@ func Render(src []byte, opts Options) []byte {
 	for _, l := range lines {
 		r.write(&out, l)
 	}
+	return out.Bytes()
+}
+
+// Separator returns the blank row that goes between two renderings.
+func Separator(opts Options) []byte {
+	if opts.Width < minWidth {
+		opts.Width = minWidth
+	}
+	var out bytes.Buffer
+	(&renderer{opts: opts, theme: opts.Theme}).write(&out, nil)
 	return out.Bytes()
 }
 

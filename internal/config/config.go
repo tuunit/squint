@@ -18,6 +18,8 @@ import (
 type Config struct {
 	// Theme is "auto", "dark" or "light".
 	Theme string `yaml:"theme"`
+	// Background paints the theme's background color behind the content.
+	Background bool `yaml:"background"`
 	// MaxWidth caps the content width in columns. 0 means the terminal width.
 	MaxWidth int `yaml:"max_width"`
 	// Hyperlinks makes link labels clickable (OSC 8) when writing to a terminal.

@@ -1,6 +1,7 @@
 package render
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -124,5 +125,35 @@ func TestColor(t *testing.T) {
 	}
 	if strings.Contains(got, "example.com)") {
 		t.Errorf("link target is visible:\n%q", got)
+	}
+}
+
+func TestBackground(t *testing.T) {
+	th, err := theme.New("dark", theme.Palette{"background": "#010203"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := Options{Width: 20, Theme: th, Color: true, Background: true}
+	out := string(Render([]byte("# Hi\n\ntext **bold**\n"), opts))
+	ansi := regexp.MustCompile(`\x1b\[[0-9;]*m`)
+	for _, row := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
+		// Every row is painted out to the width, and nothing is left unpainted.
+		if got := len([]rune(ansi.ReplaceAllString(row, ""))); got != 20 {
+			t.Errorf("row %q is %d columns wide, want 20", row, got)
+		}
+		for _, run := range strings.Split(row, "\x1b[0m") {
+			if run != "" && !strings.Contains(run, "48;2;1;2;3m") {
+				t.Errorf("run %q has no background", run)
+			}
+		}
+	}
+
+	opts.Background = false
+	if out := string(Render([]byte("text\n"), opts)); strings.Contains(out, "48;2") {
+		t.Errorf("background painted without being asked for: %q", out)
+	}
+	opts.Background, opts.Color = true, false
+	if out := string(Render([]byte("text\n"), opts)); out != "text\n" {
+		t.Errorf("plain output changed by background: %q", out)
 	}
 }

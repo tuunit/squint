@@ -2,6 +2,8 @@
 
 Render Markdown in the terminal.
 
+![Themes](themes.png)
+
 ```sh
 squint README.md
 curl -s https://example.com/notes.md | squint
@@ -9,17 +11,6 @@ squint CHANGELOG.md | less -R
 ```
 
 squint reads Markdown from files or standard input and writes it to standard output: markup hidden, text wrapped to the terminal, tables drawn, code highlighted. It does not page, watch or edit.
-
-## What it draws
-
-- Headings, bold, italic, strikethrough and inline code in color, without their markers
-- Links as their label only, clickable in terminals that support hyperlinks
-- Lists and task lists, with wrapped text aligned under the start of the item
-- Block quotes with their `>` on every row
-- Tables as a grid that fills the width, columns aligned as the source says
-- Horizontal rules across the width
-- Fenced code blocks without their fences, syntax highlighted
-- A dark and a light theme
 
 ## Install
 
@@ -49,6 +40,17 @@ sudo dpkg -i squint_*_linux_amd64.deb
 go install github.com/tuunit/squint@latest
 ```
 
+## What it draws
+
+- Headings, bold, italic, strikethrough and inline code in color, without their markers
+- Links as their label only, clickable in terminals that support hyperlinks
+- Lists and task lists, with wrapped text aligned under the start of the item
+- Block quotes with their `>` on every row
+- Tables as a grid that fills the width, columns aligned as the source says
+- Horizontal rules across the width
+- Fenced code blocks without their fences, syntax highlighted
+- A dark and a light theme, with an optional painted background
+
 ## Usage
 
 ```
@@ -58,6 +60,8 @@ squint [options] [file ...]
                       by max_width from the config)
       --theme NAME    auto, dark or light (default: from the config, else auto)
       --color WHEN    auto, always or never (default: auto)
+      --background    paint the theme's background color (default: from the
+                      config, else off); --background=false turns it off
       --config FILE   read this config file instead of the default
       --version       print the version
   -h, --help          print this help
@@ -70,17 +74,20 @@ squint [options] [file ...]
 
 ## Configuration
 
-squint reads `config.yaml` from the first of these that is set:
+squint reads its `config.yaml` from the first of these that is set:
 
 1. `$SQUINT_CONFIG_DIR`
 2. `$XDG_CONFIG_HOME/squint`
 3. `~/.config/squint`
 
-The file is optional, and so is every setting in it. [config.example.yaml](config.example.yaml) lists them all with their defaults:
+The file is optional and so is every setting in it. [config.example.yaml](config.example.yaml) lists all options with their defaults:
 
 ```yaml
 # auto, dark or light. auto reads COLORFGBG and falls back to dark.
 theme: auto
+
+# Paint the theme's background color behind the content.
+background: false
 
 # Widest the content may get, in columns. 0 uses the full terminal width.
 max_width: 0
@@ -101,6 +108,31 @@ colors:
 Using ANSI indexes for every color makes squint follow your terminal's own color scheme.
 
 An unknown setting or color name is an error, so a typo does not pass silently.
+
+## Themes
+
+[themes/](themes) holds ready-made palettes, each with a dark and a light variant:
+
+| File | Dark | Light |
+|:--|:--|:--|
+| `opencode.yaml` | the built-in colors, written out in full | the same |
+| `gruvbox.yaml` | Gruvbox dark | Gruvbox light |
+| `catppuccin.yaml` | Mocha | Latte |
+| `tokyo-night.yaml` | Night | Day |
+| `nord.yaml` | Nord | unofficial, Nord has no light palette |
+| `dracula.yaml` | Dracula | Alucard |
+| `rose-pine.yaml` | Rosé Pine | Dawn |
+| `solarized.yaml` | Solarized dark | Solarized light |
+
+Try one without touching your config:
+
+```sh
+squint --config themes/gruvbox.yaml --background README.md
+```
+
+To keep it, copy its `colors` block into your `config.yaml`.
+
+Every theme names its `background` color, but squint leaves your terminal's background alone unless you ask: set `background: true` in the config or pass `--background`. The color then fills every row out to the content width. It is never painted when colors are off.
 
 ## Development
 

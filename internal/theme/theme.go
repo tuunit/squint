@@ -14,13 +14,14 @@ type Palette map[string]string
 
 // Dark is the built-in palette for dark terminals.
 var Dark = Palette{
-	"text":    "#ffffff",
-	"muted":   "#808080",
-	"border":  "#484848",
-	"error":   "#ef6c6c",
-	"warning": "#f5a742",
-	"success": "#9ee77a",
-	"info":    "#7699fe",
+	"text":       "#ffffff",
+	"muted":      "#808080",
+	"background": "#080808",
+	"border":     "#484848",
+	"error":      "#ef6c6c",
+	"warning":    "#f5a742",
+	"success":    "#9ee77a",
+	"info":       "#7699fe",
 
 	"comment":     "#808080",
 	"keyword":     "#9d7cd8",
@@ -49,13 +50,14 @@ var Dark = Palette{
 
 // Light is the built-in palette for light terminals.
 var Light = Palette{
-	"text":    "#101010",
-	"muted":   "#808080",
-	"border":  "#b8b8b8",
-	"error":   "#ec6262",
-	"warning": "#d68c27",
-	"success": "#62ec62",
-	"info":    "#6c8ffe",
+	"text":       "#101010",
+	"muted":      "#808080",
+	"background": "#ffffff",
+	"border":     "#b8b8b8",
+	"error":      "#ec6262",
+	"warning":    "#d68c27",
+	"success":    "#62ec62",
+	"info":       "#6c8ffe",
 
 	"comment":     "#8a8a8a",
 	"keyword":     "#d68c27",
@@ -134,6 +136,10 @@ type Theme struct {
 	Code, CodeBlock, Link, LinkText, ListMarker          Style
 	Quote, QuoteMarker, Rule, Border, Unchecked, Checked Style
 
+	// Background is the page color as an SGR background parameter such as
+	// "48;2;8;8;8". It is painted only when asked for.
+	Background string
+
 	// Code, by scope: "keyword", "string", "type.builtin", ...
 	Syntax map[string]Style
 }
@@ -168,6 +174,8 @@ func New(mode string, overrides Palette) (*Theme, error) {
 	bold, italic, underline := Style{Bold: true}, Style{Italic: true}, Style{Underline: true}
 
 	return &Theme{
+		// parseColor returns a foreground parameter: "38;..." becomes "48;...".
+		Background:  "4" + colors["background"][1:],
 		Text:        c("md_text"),
 		Heading1:    with(c("md_heading"), Style{Bold: true, Underline: true}),
 		Heading:     with(c("md_heading"), bold),
