@@ -14,8 +14,6 @@ squint reads Markdown from files or standard input and writes it to standard out
 
 ## Install
 
-**Install script** (Linux and macOS). Downloads the latest release, verifies its checksum and installs the binary into `/usr/local/bin` if writable, else `~/.local/bin`:
-
 ```sh
 curl -fsSL https://raw.githubusercontent.com/tuunit/squint/main/install.sh | sh
 ```
@@ -26,6 +24,9 @@ Set `SQUINT_VERSION=v0.1.0` to pick a release and `SQUINT_INSTALL_DIR` to pick t
 
 ```sh
 brew install tuunit/tap/squint
+# or explicitly add it as trusted tap
+brew tap tuunit/tap
+brew trust kubara-io/tap
 ```
 
 **Debian and Ubuntu:** download the `.deb` for your architecture from the [releases page](https://github.com/tuunit/squint/releases), then:
@@ -40,16 +41,16 @@ sudo dpkg -i squint_*_linux_amd64.deb
 go install github.com/tuunit/squint@latest
 ```
 
-## What it draws
+## What it can draw
 
-- Headings, bold, italic, strikethrough and inline code in color, without their markers
-- Links as their label only, clickable in terminals that support hyperlinks
-- Lists and task lists, with wrapped text aligned under the start of the item
-- Block quotes with their `>` on every row
-- Tables as a grid that fills the width, columns aligned as the source says
-- Horizontal rules across the width
-- Fenced code blocks without their fences, syntax highlighted
-- A dark and a light theme, with an optional painted background
+- Headings, bold, italic, strikethrough and inline code in color without their markers.
+- Links as their label only clickable in terminals that support hyperlinks.
+- Lists and task lists with wrapped text aligned under the start of the item.
+- Block quotes with their `>` on every row.
+- Tables as a grid that fills the width, columns aligned as the source says.
+- Horizontal rules across the width.
+- Fenced code blocks without their fences plus syntax highlighted.
+- A dark and a light theme with an optional painted background.
 
 ## Usage
 
@@ -67,8 +68,8 @@ squint [options] [file ...]
   -h, --help          print this help
 ```
 
-- With no file, or with `-` as a file, squint reads standard input.
-- Several files are rendered one after the other.
+- With no file, or with `-` as a file squint reads standard input.
+- Several files are rendered one after another.
 - When the output is not a terminal, squint writes plain text with the same layout, 80 columns wide unless `--width` says otherwise. `--color always` keeps the colors, for example in front of `less -R`.
 - `NO_COLOR` turns colors off.
 
@@ -107,22 +108,22 @@ colors:
 
 Using ANSI indexes for every color makes squint follow your terminal's own color scheme.
 
-An unknown setting or color name is an error, so a typo does not pass silently.
-
 ## Themes
 
 [themes/](themes) holds ready-made palettes, each with a dark and a light variant:
 
-| File | Dark | Light |
-|:--|:--|:--|
-| `opencode.yaml` | the built-in colors, written out in full | the same |
-| `gruvbox.yaml` | Gruvbox dark | Gruvbox light |
-| `catppuccin.yaml` | Mocha | Latte |
-| `tokyo-night.yaml` | Night | Day |
-| `nord.yaml` | Nord | unofficial, Nord has no light palette |
-| `dracula.yaml` | Dracula | Alucard |
-| `rose-pine.yaml` | Rosé Pine | Dawn |
-| `solarized.yaml` | Solarized dark | Solarized light |
+| File | Dark | Light | Source | License |
+|:--|:--|:--|:--|:--|
+| [`opencode.yaml`](themes/opencode.yaml) | the built-in colors, written out in full | the same | [opencode](https://github.com/anomalyco/opencode) | [MIT](https://github.com/anomalyco/opencode/blob/HEAD/LICENSE) |
+| [`gruvbox.yaml`](themes/gruvbox.yaml) | Gruvbox dark | Gruvbox light | [Gruvbox](https://github.com/morhetz/gruvbox) | [MIT](https://github.com/morhetz/gruvbox#license) |
+| [`catppuccin.yaml`](themes/catppuccin.yaml) | Mocha | Latte | [Catppuccin](https://github.com/catppuccin/catppuccin) | [MIT](https://github.com/catppuccin/catppuccin/blob/HEAD/LICENSE) |
+| [`tokyo-night.yaml`](themes/tokyo-night.yaml) | Night | Day | [tokyonight.nvim](https://github.com/folke/tokyonight.nvim) | [Apache-2.0](https://github.com/folke/tokyonight.nvim/blob/HEAD/LICENSE) |
+| [`nord.yaml`](themes/nord.yaml) | Nord | unofficial, Nord has no light palette | [Nord](https://github.com/nordtheme/nord) | [MIT](https://github.com/nordtheme/nord/blob/HEAD/license) |
+| [`dracula.yaml`](themes/dracula.yaml) | Dracula | Alucard | [Dracula](https://github.com/dracula/dracula-theme) | [MIT](https://github.com/dracula/dracula-theme/blob/HEAD/LICENSE) |
+| [`rose-pine.yaml`](themes/rose-pine.yaml) | Rosé Pine | Dawn | [Rosé Pine](https://github.com/rose-pine/rose-pine-theme) | [MIT](https://github.com/rose-pine/rose-pine-theme/blob/HEAD/LICENSE) |
+| [`solarized.yaml`](themes/solarized.yaml) | Solarized dark | Solarized light | [Solarized](https://github.com/altercation/solarized) | [MIT](https://github.com/altercation/solarized/blob/HEAD/LICENSE) |
+
+The palettes belong to their authors. Each theme file carries the license text of its source at the top.
 
 Try one without touching your config:
 
@@ -132,32 +133,7 @@ squint --config themes/gruvbox.yaml --background README.md
 
 To keep it, copy its `colors` block into your `config.yaml`.
 
-Every theme names its `background` color, but squint leaves your terminal's background alone unless you ask: set `background: true` in the config or pass `--background`. The color then fills every row out to the content width. It is never painted when colors are off.
-
-## Development
-
-`make help` lists every target. The common ones:
-
-```sh
-make check      # format, vet, lint and test: everything CI runs
-make build      # build ./bin/squint
-make snapshot   # build all release artifacts locally, without publishing
-```
-
-Pull requests run the same checks in CI: `go vet`, golangci-lint, shellcheck on the install script, the tests on Linux and macOS, and a full snapshot build that installs the Debian package.
-
-## Releasing
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The release workflow runs the tests and then [GoReleaser](https://goreleaser.com), which publishes:
-
-- archives for Linux, macOS and Windows on amd64 and arm64, with checksums
-- Debian packages for amd64 and arm64
-- a Homebrew cask, pushed to `tuunit/homebrew-tap`
+Every theme names its `background` color, but squint leaves your terminal's background alone unless you set `background: true` in the config or pass `--background`. The color then fills every row out to the content width. It is never painted when colors are off.
 
 ## Related
 

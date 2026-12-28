@@ -2,6 +2,36 @@
 # dark and light are its dark and light modes.
 # Try it:  squint --config themes/gruvbox.yaml README.md
 # Keep it: copy the colors block into ~/.config/squint/config.yaml
+#
+# Source:  Gruvbox
+#          https://github.com/morhetz/gruvbox
+# License: MIT
+#          https://github.com/morhetz/gruvbox#license
+#
+# Upstream ships no license file: its README and package.json declare MIT/X11,
+# with Pavel Pertsev (morhetz) as author. The standard MIT text follows.
+#
+# MIT License
+#
+# Copyright (c) Pavel Pertsev (morhetz)
+#
+# Permission is hereby granted, free of charge, to any person obtaining a copy
+# of this software and associated documentation files (the "Software"), to deal
+# in the Software without restriction, including without limitation the rights
+# to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+# copies of the Software, and to permit persons to whom the Software is
+# furnished to do so, subject to the following conditions:
+#
+# The above copyright notice and this permission notice shall be included in all
+# copies or substantial portions of the Software.
+#
+# THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+# IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+# FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+# AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+# LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+# OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+# SOFTWARE.
 
 colors:
   dark:
