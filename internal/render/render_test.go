@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mattn/go-runewidth"
+
 	"github.com/tuunit/squint/internal/theme"
 )
 
@@ -86,6 +88,28 @@ func TestLayout(t *testing.T) {
 				"├─────────┼─────────┤\n" +
 				"│ bb      │      22 │\n" +
 				"└─────────┴─────────┘\n",
+		},
+		{
+			name:  "wide tables wrap their cells and keep short columns",
+			src:   "| Key | Text |\n| --- | ---: |\n| a | one two three four |\n",
+			width: 20,
+			want: "┌─────┬────────────┐\n" +
+				"│ Key │       Text │\n" +
+				"├─────┼────────────┤\n" +
+				"│ a   │    one two │\n" +
+				"│     │ three four │\n" +
+				"└─────┴────────────┘\n",
+		},
+		{
+			name:  "words are split when a table has no room for them",
+			src:   "| K | V |\n| --- | --- |\n| ab | abcdefghijkl |\n",
+			width: 15,
+			want: "┌────┬────────┐\n" +
+				"│ K  │ V      │\n" +
+				"├────┼────────┤\n" +
+				"│ ab │ abcdef │\n" +
+				"│    │ ghijkl │\n" +
+				"└────┴────────┘\n",
 		},
 		{
 			name:  "code blocks lose their fences and are not wrapped",
@@ -217,5 +241,17 @@ func TestFold(t *testing.T) {
 	got := join(Render([]byte(src), Options{Width: 11, Theme: th, Fold: 11}))
 	if want := "日本語日本\n語\n[2Jabc\n"; got != want {
 		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestTableFits(t *testing.T) {
+	src := "| Name | A longer header | 日本語 |\n|:--|:-:|--:|\n" +
+		"| **bold** words here | `some_long_identifier` and [a link](https://a.b) | 日本語日本語日本語 |\n| x |\n"
+	for width := 20; width < 100; width++ {
+		for i, row := range strings.Split(strings.TrimSpace(plain(t, src, width)), "\n") {
+			if got := runewidth.StringWidth(row); got != width {
+				t.Fatalf("width %d: row %d is %d wide: %s", width, i, got, row)
+			}
+		}
 	}
 }

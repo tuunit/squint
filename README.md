@@ -47,7 +47,7 @@ go install github.com/tuunit/squint@latest
 - Links as their label only clickable in terminals that support hyperlinks.
 - Lists and task lists with wrapped text aligned under the start of the item.
 - Block quotes with their `>` on every row.
-- Tables as a grid that fills the width, columns aligned as the source says.
+- Tables as a grid that fills the width, columns aligned as the source says, long cells wrapped.
 - Horizontal rules across the width.
 - Fenced code blocks without their fences plus syntax highlighted.
 - Line numbers of the source file in a frame, on request.

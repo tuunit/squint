@@ -3,11 +3,13 @@ package render
 import (
 	"strings"
 
+	"github.com/mattn/go-runewidth"
 	east "github.com/yuin/goldmark/extension/ast"
 )
 
 // table draws a table as a grid: a frame, a rule under the header and between
-// rows, cells padded by one column and aligned as the source says.
+// rows, cells padded by one column and aligned as the source says. Cells wrap
+// when the table would be wider than width.
 func (r *renderer) table(table *east.Table, width int) []line {
 	var rows [][]line // rows of cells
 	header := -1
@@ -36,11 +38,19 @@ func (r *renderer) table(table *east.Table, width int) []line {
 		return nil
 	}
 	widths := make([]int, columns)
+	words := make([]int, columns) // widest word per column
 	for _, cells := range rows {
 		for i, cell := range cells {
 			widths[i] = max(widths[i], cell.width())
+			for _, s := range cell {
+				for _, word := range pieces(s.text) {
+					words[i] = max(words[i], runewidth.StringWidth(word))
+				}
+			}
 		}
 	}
+	// Each column takes a bar and two blanks besides its text, plus a last bar.
+	widths = shrink(widths, words, width-3*columns-1)
 	if r.opts.FillTables {
 		total := columns + 1
 		for _, w := range widths {
@@ -67,27 +77,35 @@ func (r *renderer) table(table *east.Table, width int) []line {
 
 	out := []line{rule("┌", "┬", "┐")}
 	for n, cells := range rows {
-		l := line{bar}
-		for i := 0; i < columns; i++ {
-			var cell line
-			if i < len(cells) {
-				cell = cells[i]
-			}
-			pad := widths[i] - cell.width()
-			left := 0
-			if i < len(table.Alignments) {
-				switch table.Alignments[i] {
-				case east.AlignRight:
-					left = pad
-				case east.AlignCenter:
-					left = pad / 2
-				}
-			}
-			l = append(l, span{text: strings.Repeat(" ", left+1)})
-			l = append(l, cell...)
-			l = append(l, span{text: strings.Repeat(" ", pad-left+1)}, bar)
+		wrapped := make([][]line, columns)
+		height := 1
+		for i, cell := range cells {
+			wrapped[i] = wrap(cell, widths[i])
+			height = max(height, len(wrapped[i]))
 		}
-		out = append(out, l)
+		for y := range height {
+			l := line{bar}
+			for i := range columns {
+				var cell line
+				if y < len(wrapped[i]) {
+					cell = wrapped[i][y]
+				}
+				pad := max(widths[i]-cell.width(), 0)
+				left := 0
+				if i < len(table.Alignments) {
+					switch table.Alignments[i] {
+					case east.AlignRight:
+						left = pad
+					case east.AlignCenter:
+						left = pad / 2
+					}
+				}
+				l = append(l, span{text: strings.Repeat(" ", left+1)})
+				l = append(l, cell...)
+				l = append(l, span{text: strings.Repeat(" ", pad-left+1)}, bar)
+			}
+			out = append(out, l)
+		}
 		if n == len(rows)-1 {
 			out = append(out, rule("└", "┴", "┘"))
 		} else {
@@ -96,6 +114,56 @@ func (r *renderer) table(table *east.Table, width int) []line {
 				separator[0].source = delimiter
 			}
 			out = append(out, separator)
+		}
+	}
+	return out
+}
+
+// minColumn is the narrowest a column is shrunk to; a wide character needs it.
+const minColumn = 2
+
+// shrink narrows columns until they take at most total together. The widest
+// give way first, and none gets narrower than its longest word unless there is
+// no room for all the words; then the longest words are split.
+func shrink(widths, words []int, total int) []int {
+	sum := func(widths []int) int {
+		n := 0
+		for _, w := range widths {
+			n += w
+		}
+		return n
+	}
+	if sum(widths) <= total {
+		return widths
+	}
+	low, high := words, widths
+	if sum(words) > total {
+		low, high = make([]int, len(words)), words
+		for i, w := range words {
+			low[i] = min(w, minColumn)
+		}
+	}
+	// Raise a common limit for all columns as far as the room allows, then hand
+	// out what is left one by one.
+	out := low
+	for limit := 1; ; limit++ {
+		next := make([]int, len(low))
+		for i := range next {
+			next[i] = max(low[i], min(high[i], limit))
+		}
+		if sum(next) > total {
+			break
+		}
+		out = next
+	}
+	out = append([]int(nil), out...)
+	left := total - sum(out)
+	for i := range out {
+		// Only columns at the limit can grow; those held up by a long word are
+		// wide enough already.
+		if left > 0 && out[i] < high[i] {
+			out[i]++
+			left--
 		}
 	}
 	return out
