@@ -20,6 +20,10 @@ type Config struct {
 	Theme string `yaml:"theme"`
 	// Background paints the theme's background color behind the content.
 	Background bool `yaml:"background"`
+	// Paging shows output longer than the terminal in the built-in pager.
+	Paging bool `yaml:"paging"`
+	// LineNumbers frames the output and numbers its lines, on a terminal.
+	LineNumbers bool `yaml:"line_numbers"`
 	// MaxWidth caps the content width in columns. 0 means the terminal width.
 	MaxWidth int `yaml:"max_width"`
 	// Hyperlinks makes link labels clickable (OSC 8) when writing to a terminal.
@@ -39,6 +43,7 @@ type Config struct {
 func Default() Config {
 	var c Config
 	c.Theme = "auto"
+	c.Paging = true
 	c.Hyperlinks = true
 	c.Table.Fill = true
 	return c

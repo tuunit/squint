@@ -8,13 +8,21 @@ import (
 	"github.com/tuunit/squint/internal/theme"
 )
 
+func join(rows []Row) string {
+	var b strings.Builder
+	for _, row := range rows {
+		b.WriteString(row.Gutter + row.Text + "\n")
+	}
+	return b.String()
+}
+
 func plain(t *testing.T, src string, width int) string {
 	t.Helper()
 	th, err := theme.New("dark", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(Render([]byte(src), Options{Width: width, Theme: th, FillTables: true}))
+	return join(Render([]byte(src), Options{Width: width, Theme: th, FillTables: true}))
 }
 
 func TestLayout(t *testing.T) {
@@ -113,7 +121,7 @@ func TestColor(t *testing.T) {
 		t.Fatal(err)
 	}
 	src := "# Title\n\n**bold** [label](https://example.com)\n"
-	got := string(Render([]byte(src), Options{Width: 40, Theme: th, Color: true, Hyperlinks: true}))
+	got := join(Render([]byte(src), Options{Width: 40, Theme: th, Color: true, Hyperlinks: true}))
 	for _, want := range []string{
 		"\x1b[1;4;38;2;157;124;216mTitle\x1b[0m",                        // heading 1: bold, underlined, purple
 		"\x1b[1;38;2;1;2;3mbold\x1b[0m",                                 // overridden color
@@ -134,7 +142,7 @@ func TestBackground(t *testing.T) {
 		t.Fatal(err)
 	}
 	opts := Options{Width: 20, Theme: th, Color: true, Background: true}
-	out := string(Render([]byte("# Hi\n\ntext **bold**\n"), opts))
+	out := join(Render([]byte("# Hi\n\ntext **bold**\n"), opts))
 	ansi := regexp.MustCompile(`\x1b\[[0-9;]*m`)
 	for _, row := range strings.Split(strings.TrimSuffix(out, "\n"), "\n") {
 		// Every row is painted out to the width, and nothing is left unpainted.
@@ -149,11 +157,65 @@ func TestBackground(t *testing.T) {
 	}
 
 	opts.Background = false
-	if out := string(Render([]byte("text\n"), opts)); strings.Contains(out, "48;2") {
+	if out := join(Render([]byte("text\n"), opts)); strings.Contains(out, "48;2") {
 		t.Errorf("background painted without being asked for: %q", out)
 	}
 	opts.Background, opts.Color = true, false
-	if out := string(Render([]byte("text\n"), opts)); out != "text\n" {
+	if out := join(Render([]byte("text\n"), opts)); out != "text\n" {
 		t.Errorf("plain output changed by background: %q", out)
+	}
+}
+
+func TestLineNumbers(t *testing.T) {
+	th, err := theme.New("dark", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := "---\nk: v\n---\n# Title\n\none two three four\nfive\n\n```go\na\n\n\tb := 123456789012345\n```\n\n" +
+		"| H |\n|---|\n| c |\n\n- <https://a.b>\n- x\n\n---\n"
+	got := join(Render([]byte(src), Options{Width: 20, Theme: th, LineNumbers: true, Name: "a.md", Fold: 24}))
+	want := strings.Join([]string{
+		"─────┬──────────────",
+		"     │ File: a.md",
+		"─────┼──────────────",
+		"   2 │ k: v",
+		"     │ ",
+		"   4 │ Title",
+		"   5 │ ",
+		"   6 │ one two three",
+		"     │ four five",
+		"   8 │ ",
+		"  10 │ a",
+		"  11 │ ",
+		"  12 │         b := 1234",
+		"     │ 56789012345",
+		"  14 │ ",
+		"     │ ┌───┐",
+		"  15 │ │ H │",
+		"  16 │ ├───┤",
+		"  17 │ │ c │",
+		"     │ └───┘",
+		"  18 │ ",
+		"  19 │ - https://a.b",
+		"  20 │ - x",
+		"  21 │ ",
+		"  22 │ ─────────────",
+		"─────┴──────────────",
+		"",
+	}, "\n")
+	if got != want {
+		t.Errorf("got:\n%s\nwant:\n%s", got, want)
+	}
+}
+
+func TestFold(t *testing.T) {
+	th, err := theme.New("dark", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src := "```\r\n日本語日本語\r\n\x1b[2Jabc\r\n```\r\n"
+	got := join(Render([]byte(src), Options{Width: 11, Theme: th, Fold: 11}))
+	if want := "日本語日本\n語\n[2Jabc\n"; got != want {
+		t.Errorf("got %q, want %q", got, want)
 	}
 }

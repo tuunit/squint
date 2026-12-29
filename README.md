@@ -7,10 +7,10 @@ Render Markdown in the terminal.
 ```sh
 squint README.md
 curl -s https://example.com/notes.md | squint
-squint CHANGELOG.md | less -R
+squint -n CHANGELOG.md
 ```
 
-squint reads Markdown from files or standard input and writes it to standard output: markup hidden, text wrapped to the terminal, tables drawn, code highlighted. It does not page, watch or edit.
+squint reads Markdown from files or standard input and writes it to standard output: markup hidden, text wrapped to the terminal, tables drawn, code highlighted. Output longer than the terminal opens in a built-in pager. It does not watch or edit.
 
 ## Install
 
@@ -50,6 +50,7 @@ go install github.com/tuunit/squint@latest
 - Tables as a grid that fills the width, columns aligned as the source says.
 - Horizontal rules across the width.
 - Fenced code blocks without their fences plus syntax highlighted.
+- Line numbers of the source file in a frame, on request.
 - A dark and a light theme with an optional painted background.
 
 ## Usage
@@ -59,6 +60,10 @@ squint [options] [file ...]
 
   -w, --width N       wrap at N columns (default: the terminal width, capped
                       by max_width from the config)
+  -n, --line-numbers  frame the output and number its lines (default: from the
+                      config, else off); --line-numbers=false turns it off
+      --paging        page output longer than the terminal (default: from the
+                      config, else on); --paging=false turns it off
       --theme NAME    auto, dark or light (default: from the config, else auto)
       --color WHEN    auto, always or never (default: auto)
       --background    paint the theme's background color (default: from the
@@ -72,6 +77,27 @@ squint [options] [file ...]
 - Several files are rendered one after another.
 - When the output is not a terminal, squint writes plain text with the same layout, 80 columns wide unless `--width` says otherwise. `--color always` keeps the colors, for example in front of `less -R`.
 - `NO_COLOR` turns colors off.
+
+### Pager
+
+Output that does not fit the terminal is paged. Turn that off with `--paging=false` or `paging: false` in the config. Output that fits, or that goes to a pipe or a file, is never paged.
+
+| Key | Action |
+|:--|:--|
+| `j` `k`, arrow down and up | one line down, up |
+| `space` `b`, page down and up, `ctrl-f` `ctrl-b` | one page down, up |
+| `d` `u` | half a page down, up |
+| `g` `G`, home and end | start, end |
+| `/` | search |
+| `n`, `N` or `p` | next, previous match, shown at the top |
+| `esc` | clear the search |
+| `q` | quit |
+
+Searches are regular expressions and ignore case unless the pattern has capitals. They look at one row at a time, so a phrase that wraps onto the next row is not found.
+
+### Line numbers
+
+`-n`, or `line_numbers: true` in the config, draws the output in a frame with line numbers. The numbers are those of the source file: lines that are not drawn, such as code fences, are skipped, and wrapped rows have none. The config setting applies only on a terminal; `-n` also numbers piped output.
 
 ## Configuration
 
@@ -89,6 +115,12 @@ theme: auto
 
 # Paint the theme's background color behind the content.
 background: false
+
+# Page output that is longer than the terminal.
+paging: true
+
+# Frame the output and show the line numbers of the source file.
+line_numbers: false
 
 # Widest the content may get, in columns. 0 uses the full terminal width.
 max_width: 0

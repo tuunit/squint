@@ -136,6 +136,9 @@ type Theme struct {
 	Code, CodeBlock, Link, LinkText, ListMarker          Style
 	Quote, QuoteMarker, Rule, Border, Unchecked, Checked Style
 
+	// The frame around numbered output.
+	LineNumber, FileName Style
+
 	// Background is the page color as an SGR background parameter such as
 	// "48;2;8;8;8". It is painted only when asked for.
 	Background string
@@ -193,6 +196,8 @@ func New(mode string, overrides Palette) (*Theme, error) {
 		Border:      c("border"),
 		Unchecked:   c("muted"),
 		Checked:     c("success"),
+		LineNumber:  c("muted"),
+		FileName:    with(c("md_text"), bold),
 		Syntax: map[string]Style{
 			"comment":             with(c("comment"), italic),
 			"string":              c("string"),

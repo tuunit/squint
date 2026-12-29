@@ -62,13 +62,13 @@ func (r *renderer) syntax(token chroma.TokenType) theme.Style {
 }
 
 // code renders a code block: no fences, highlighted when the language is
-// known, never wrapped.
-func (r *renderer) code(source, language string) []line {
+// known, never wrapped. first is the number of its first source line.
+func (r *renderer) code(source, language string, first int) []line {
 	source = strings.TrimRight(source, "\n")
 	plain := func() []line {
 		var out []line
-		for _, l := range strings.Split(source, "\n") {
-			out = append(out, line{span{text: l, style: r.theme.CodeBlock}})
+		for i, l := range strings.Split(source, "\n") {
+			out = append(out, line{span{text: l, style: r.theme.CodeBlock, source: first + i}})
 		}
 		return out
 	}
@@ -82,12 +82,14 @@ func (r *renderer) code(source, language string) []line {
 	if err != nil {
 		return plain()
 	}
-	out := []line{nil}
+	// Every row starts with an empty span that carries its number.
+	row := func(i int) line { return line{span{source: first + i}} }
+	out := []line{row(0)}
 	for token := tokens(); token != chroma.EOF; token = tokens() {
 		style := r.syntax(token.Type)
 		for i, part := range strings.Split(token.Value, "\n") {
 			if i > 0 {
-				out = append(out, nil)
+				out = append(out, row(len(out)))
 			}
 			if part != "" {
 				out[len(out)-1] = append(out[len(out)-1], span{text: part, style: style})
@@ -95,7 +97,7 @@ func (r *renderer) code(source, language string) []line {
 		}
 	}
 	// Lexers end the last line themselves.
-	if len(out) > 1 && len(out[len(out)-1]) == 0 {
+	if len(out) > 1 && len(out[len(out)-1]) == 1 {
 		out = out[:len(out)-1]
 	}
 	return out

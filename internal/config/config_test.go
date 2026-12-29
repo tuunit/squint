@@ -17,11 +17,11 @@ func write(t *testing.T, content string) string {
 }
 
 func TestLoad(t *testing.T) {
-	c, err := Load(write(t, "theme: light\nmax_width: 100\ntable:\n  fill: false\ncolors:\n  light:\n    md_heading: \"#ff0000\"\n"))
+	c, err := Load(write(t, "theme: light\npaging: false\nline_numbers: true\nmax_width: 100\ntable:\n  fill: false\ncolors:\n  light:\n    md_heading: \"#ff0000\"\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c.Theme != "light" || c.MaxWidth != 100 || c.Table.Fill || c.Colors.Light["md_heading"] != "#ff0000" {
+	if c.Theme != "light" || c.Paging || !c.LineNumbers || c.MaxWidth != 100 || c.Table.Fill || c.Colors.Light["md_heading"] != "#ff0000" {
 		t.Errorf("unexpected config: %+v", c)
 	}
 	if !c.Hyperlinks {
@@ -32,7 +32,7 @@ func TestLoad(t *testing.T) {
 func TestLoadDefaultPath(t *testing.T) {
 	dir := t.TempDir()
 	t.Setenv("SQUINT_CONFIG_DIR", dir)
-	if c, err := Load(""); err != nil || c.Theme != "auto" {
+	if c, err := Load(""); err != nil || c.Theme != "auto" || !c.Paging || c.LineNumbers {
 		t.Errorf("missing default config: got %+v, %v", c, err)
 	}
 	if err := os.WriteFile(filepath.Join(dir, "config.yaml"), []byte("theme: dark\n"), 0o644); err != nil {

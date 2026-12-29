@@ -8,6 +8,13 @@ theme: auto
 # width. false keeps your terminal's own background.
 background: false
 
+# Page output that is longer than the terminal. false always writes it all out.
+paging: true
+
+# Frame the output and show the line numbers of the source file. Applies only
+# when writing to a terminal; -n also numbers piped output.
+line_numbers: false
+
 # Widest the content may get, in columns: text wraps here, tables and rules
 # stop here. 0 uses the full terminal width.
 max_width: 0

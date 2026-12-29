@@ -11,11 +11,15 @@ import (
 func (r *renderer) table(table *east.Table, width int) []line {
 	var rows [][]line // rows of cells
 	header := -1
+	delimiter := 0 // source line of the row under the header
 	for row := table.FirstChild(); row != nil; row = row.NextSibling() {
 		base := r.theme.Text
 		if _, ok := row.(*east.TableHeader); ok {
 			base = r.theme.Heading
 			header = len(rows)
+			if n := r.lineAt(row.Pos()); n > 0 {
+				delimiter = n + 1
+			}
 		}
 		var cells []line
 		for cell := row.FirstChild(); cell != nil; cell = cell.NextSibling() {
@@ -86,8 +90,12 @@ func (r *renderer) table(table *east.Table, width int) []line {
 		out = append(out, l)
 		if n == len(rows)-1 {
 			out = append(out, rule("└", "┴", "┘"))
-		} else if n == header || n > header {
-			out = append(out, rule("├", "┼", "┤"))
+		} else {
+			separator := rule("├", "┼", "┤")
+			if n == header {
+				separator[0].source = delimiter
+			}
+			out = append(out, separator)
 		}
 	}
 	return out
